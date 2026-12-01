@@ -53,55 +53,90 @@ Ask a standard coding agent to *"update the card styling and add dark mode polis
 
 ## 📦 Installation
 
-Install OAR using **skills.sh** or **npm** (`oar-skill`).
+Install OAR using **skills.sh** or **npm** (`oar-skill`) into **Claude Code, OpenAI Codex, Gemini CLI, Cursor, Windsurf, GitHub Copilot, Cline, Roo Code, OpenCode, Goose, Amp, Zed, Kiro, Trae, Continue**, and 60+ Agent Skills-compatible IDEs.
 
-### Option 1: Install via `skills.sh` (Recommended for Agent Skills)
+### Option 1: Install via `skills.sh` (Select Your IDE / Agent)
 
+#### Interactive Picker (Choose IDE & Scope in Terminal)
 ```bash
-# Interactive install into your project (.claude/skills/oar)
 npx skills add heyitsyajat/oar
-
-# Non-interactive install directly for Claude Code
-npx skills add heyitsyajat/oar --skill oar --agent claude-code --yes
-
-# Global install across all repositories (~/.claude/skills/oar)
-npx skills add heyitsyajat/oar --skill oar --agent claude-code --global --yes
 ```
 
-After installing via `skills.sh`, wire the `/oar*` slash commands, isolated subagents, and `./oar/` workspace in one command using the bundled zero-dependency script:
+#### Direct Per-IDE Commands (`--copy` ensures real files so IDEs always detect the skill)
 
+| IDE / Coding Agent | Project Install Command | Global Install Command |
+| :--- | :--- | :--- |
+| **Claude Code** | `npx skills add heyitsyajat/oar -a claude-code --copy -y` | `npx skills add heyitsyajat/oar -a claude-code -g --copy -y` |
+| **OpenAI Codex** | `npx skills add heyitsyajat/oar -a codex --copy -y` | `npx skills add heyitsyajat/oar -a codex -g --copy -y` |
+| **Gemini CLI** | `npx skills add heyitsyajat/oar -a gemini-cli --copy -y` | `npx skills add heyitsyajat/oar -a gemini-cli -g --copy -y` |
+| **Cursor** | `npx skills add heyitsyajat/oar -a cursor --copy -y` | `npx skills add heyitsyajat/oar -a cursor -g --copy -y` |
+| **Windsurf** | `npx skills add heyitsyajat/oar -a windsurf --copy -y` | `npx skills add heyitsyajat/oar -a windsurf -g --copy -y` |
+| **GitHub Copilot** | `npx skills add heyitsyajat/oar -a github-copilot --copy -y` | `npx skills add heyitsyajat/oar -a github-copilot -g --copy -y` |
+| **Cline** | `npx skills add heyitsyajat/oar -a cline --copy -y` | `npx skills add heyitsyajat/oar -a cline -g --copy -y` |
+| **Roo Code** | `npx skills add heyitsyajat/oar -a roo --copy -y` | `npx skills add heyitsyajat/oar -a roo -g --copy -y` |
+| **OpenCode** | `npx skills add heyitsyajat/oar -a opencode --copy -y` | `npx skills add heyitsyajat/oar -a opencode -g --copy -y` |
+| **Goose** | `npx skills add heyitsyajat/oar -a goose --copy -y` | `npx skills add heyitsyajat/oar -a goose -g --copy -y` |
+| **Amp / Zed / Warp / Replit** | `npx skills add heyitsyajat/oar -a amp zed warp replit --copy -y` | `npx skills add heyitsyajat/oar -a amp zed warp replit -g --copy -y` |
+| **Kiro / Trae / Qwen / Continue** | `npx skills add heyitsyajat/oar -a kiro-cli trae qwen-code continue --copy -y` | `npx skills add heyitsyajat/oar -a kiro-cli trae qwen-code continue -g --copy -y` |
+| **All Detected IDEs at Once** | `npx skills add heyitsyajat/oar --all --copy` | `npx skills add heyitsyajat/oar --all -g --copy` |
+
+**Wire `/oar`, `/oar:plan`, `/oar:build`, `/oar:review` + `./oar/` workspace after `skills.sh` install:**
 ```bash
-node ./.claude/skills/oar/scripts/oar-tools.mjs setup
+# For project-level Claude Code install:
+node ./.claude/skills/oar/scripts/oar-tools.mjs setup --ide claude-code
+
+# Or for global Claude Code install (~/.claude):
+node ~/.claude/skills/oar/scripts/oar-tools.mjs setup --ide claude-code --global
 ```
 
-### Option 2: Install via `npm` (`oar-skill`)
+---
 
-Install the full CLI & skill package (available on npm as `oar-skill`):
+### Option 2: Install via `npm` (`oar-skill`) with `--ide` Selection
 
 ```bash
-# One-shot project setup via npx (no global install needed)
-npx oar-skill init
+# Install into Claude Code + scaffold ./oar/ workspace (default)
+npx oar-skill init --ide claude-code
 
-# Or install globally
+# Install into multiple IDEs at once (Claude Code + Codex + Gemini CLI + Cursor)
+npx oar-skill install --ide claude-code,codex,gemini-cli,cursor
+
+# Install globally across ALL supported IDEs
 npm install -g oar-skill
-oar install --global
-```
+oar install --ide all --global
 
-Or add per-project as a dev dependency:
-
-```bash
-npm install --save-dev oar-skill
-npx oar init
+# List all 21 built-in IDE targets
+npx oar-skill list-ides
 ```
 
 <details>
-<summary><strong>Option 3: Claude Code Plugin / Manual Git Clone</strong></summary>
+<summary><strong>Option 3: Manual Git Clone</strong></summary>
 
 ```bash
 git clone https://github.com/heyitsyajat/oar.git
-node ./oar/bin/oar.js install --global
+node ./oar/bin/oar.js install --ide claude-code --global
 ```
 </details>
+
+---
+
+### 🩺 Troubleshooting: "Skill isn't showing up in Claude Code after installation"
+
+If `/oar` or `/oar:plan` does not appear immediately in Claude Code's `/` autocomplete menu, check these 4 common causes:
+
+1. **Symlinks skipped by Claude Code's file watcher (`#1 most common cause`):**
+   - By default, `npx skills add heyitsyajat/oar -y` installs into `.agents/skills/oar` and creates a **symlink** inside `.claude/skills/oar`. Several versions of Claude Code ignore symlinked skill directories.
+   - **Fix:** Always pass `--copy` (`npx skills add heyitsyajat/oar -a claude-code --copy -y`) OR run `node ./.claude/skills/oar/scripts/oar-tools.mjs setup` (which replaces symlinks with real files automatically).
+2. **`/oar:plan` vs `/oar-plan` colon commands:**
+   - Installing *only* a `SKILL.md` registers `/oar` (plus `/oar-plan`, `/oar-build`, `/oar-review` when all 4 skills in this repo are installed). Colon-namespaced commands (`/oar:plan`, `/oar:build`, `/oar:review`) live in `.claude/commands/oar/*.md`, which are wired automatically when you run:
+     ```bash
+     node ./.claude/skills/oar/scripts/oar-tools.mjs setup
+     # or: npx oar-skill init
+     ```
+   - You can also invoke stages directly as arguments anywhere: `/oar plan <request>`, `/oar build`, `/oar review`.
+3. **Reload Claude Code session:**
+   - Claude Code indexes `.claude/skills/` and `.claude/commands/` at session startup. Type `/exit` and run `claude` again (or reload your VS Code / Cursor window) after installing.
+4. **Installed in a parent/different folder than where `claude` was launched:**
+   - Project skills only appear when `claude` is started in that exact project root. Install with `-g` (`--global`) if you want `/oar` available in every folder on your machine, or run `npx oar-skill doctor` to verify paths.
 
 ---
 

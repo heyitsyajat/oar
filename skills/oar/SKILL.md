@@ -1,29 +1,33 @@
 ---
 name: oar
-description: "OAR (Plan → Build → Review → Approve) zero-regression multi-agent quality pipeline for UI, styling, and frontend engineering. Enforces isolated Builder, Reviewer, and Approver subagents, strict design-token discipline, WCAG AA contrast measurement, baseline/after screenshot verification, and deterministic loop control via /oar, /oar:plan, /oar:build, and /oar:review."
+description: "OAR (Plan, Build, Review, Approve) zero-regression multi-agent quality pipeline for UI, styling, and frontend changes. Use when planning, building, reviewing, or approving UI updates with isolated Builder, Reviewer, and Approver stages, design-token discipline, WCAG AA contrast checks, and visual baseline diffing."
+argument-hint: "[plan | build | review | <change-request>]"
 license: MIT
 metadata:
   author: heyitsyajat
-  version: "1.0.0"
-  commands:
-    - /oar
-    - /oar:plan
-    - /oar:build
-    - /oar:review
+  version: "1.1.0"
 ---
 
 # OAR — Plan · Build · Review · Approve
 
 OAR prevents coding agents from breaking working UI, leaking raw color values, violating accessibility, or expanding scope during visual and frontend updates. Every change passes through an isolated pipeline with strict context boundaries, automated checks, baseline snapshot comparison, and mandatory quality gates before reaching the user.
 
-## Commands
+## Commands & Subcommand Routing
 
-| Command | Stage(s) | Purpose |
-| :--- | :--- | :--- |
-| `/oar <request>` | `PLAN` → `BUILD` → `REVIEW` → `APPROVER` | Full end-to-end pipeline. Creates/confirms brief & config, builds, reviews in an isolated loop, and runs final approval. |
-| `/oar:plan <request>` | `PLAN` | Inspects existing theme/screens, creates or verifies `oar/config.md`, asks all clarifying questions, captures baseline plan, and writes `oar/brief.md`. |
-| `/oar:build` | `BUILD` | Runs the **Builder** subagent against the approved `oar/brief.md`, `oar/config.md`, `oar/decisions.md`, and baseline screenshots. |
-| `/oar:review` | `REVIEW` | Runs the **Reviewer** subagent in a blind context (no Builder reasoning) against all 7 mandatory/advisory gates. |
+OAR works across **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, **Windsurf**, **GitHub Copilot**, **Cline**, **Roo Code**, **OpenCode**, **Goose**, **Amp**, **Zed**, and any Agent Skills-compatible IDE.
+
+- When invoked via **dedicated slash commands** (`/oar`, `/oar:plan`, `/oar:build`, `/oar:review`) OR via **direct skill invocation** (`/oar plan ...`, `/oar build`, `/oar review`, `$oar plan ...`):
+  - If the first word of `$ARGUMENTS` is `plan` (or command is `/oar:plan`) → run **ONLY Stage 1 (`PLAN`)**.
+  - If the first word of `$ARGUMENTS` is `build` (or command is `/oar:build`) → run **ONLY Stage 2 (`BUILD`)**.
+  - If the first word of `$ARGUMENTS` is `review` (or command is `/oar:review`) → run **ONLY Stage 3 (`REVIEW`)** (plus `APPROVER` if `--with-approver` is passed).
+  - Otherwise (`/oar <request>`) → run the **full end-to-end pipeline** (`PLAN` → `BUILD` → `REVIEW` → `APPROVER`).
+
+| Command | Alternative (Skills-Only Mode) | Stage(s) | Purpose |
+| :--- | :--- | :--- | :--- |
+| `/oar <request>` | `/oar <request>` or `$oar <request>` | `PLAN` → `BUILD` → `REVIEW` → `APPROVER` | Full end-to-end pipeline. Creates/confirms brief & config, builds, reviews in an isolated loop, and runs final approval. |
+| `/oar:plan <request>` | `/oar plan <request>` | `PLAN` | Inspects existing theme/screens, creates or verifies `oar/config.md`, asks all clarifying questions, captures baseline plan, and writes `oar/brief.md`. |
+| `/oar:build` | `/oar build` | `BUILD` | Runs the **Builder** subagent against the approved `oar/brief.md`, `oar/config.md`, `oar/decisions.md`, and baseline screenshots. |
+| `/oar:review` | `/oar review` | `REVIEW` | Runs the **Reviewer** subagent in a blind context (no Builder reasoning) against all 7 mandatory/advisory gates. |
 
 ---
 

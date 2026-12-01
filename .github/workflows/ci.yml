@@ -39,9 +39,12 @@ jobs:
           npx --yes skills@latest add . --list
           TMP_DIR=$(mktemp -d)
           cd "$TMP_DIR"
-          npx --yes skills@latest add "$GITHUB_WORKSPACE" --skill oar --agent claude-code --yes
+          npx --yes skills@latest add "$GITHUB_WORKSPACE" --agent claude-code codex gemini-cli --copy --yes
           test -f "$TMP_DIR/.claude/skills/oar/SKILL.md"
-          node "$TMP_DIR/.claude/skills/oar/scripts/oar-tools.mjs" setup --dir "$TMP_DIR"
+          test -f "$TMP_DIR/.claude/skills/oar-plan/SKILL.md"
+          test -f "$TMP_DIR/.agents/skills/oar/SKILL.md"
+          node "$TMP_DIR/.claude/skills/oar/scripts/oar-tools.mjs" setup --dir "$TMP_DIR" --ide claude-code,windsurf
           test -f "$TMP_DIR/.claude/commands/oar.md"
           test -f "$TMP_DIR/.claude/agents/oar-reviewer.md"
+          test -f "$TMP_DIR/.windsurf/skills/oar/SKILL.md"
           test -f "$TMP_DIR/oar/config.md"

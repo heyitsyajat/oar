@@ -1,7 +1,7 @@
 {
   "name": "oar",
   "description": "OAR (Plan → Build → Review → Approve) multi-agent skill for zero-regression UI changes, strict token discipline, WCAG AA accessibility, and isolated reviewer/approver quality gates.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "heyitsyajat",
     "url": "https://github.com/heyitsyajat"

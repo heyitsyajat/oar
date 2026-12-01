@@ -79,6 +79,11 @@ function parseFlags(args) {
 
 function copyDirRecursive(src, dest) {
   if (!fs.existsSync(src)) return;
+  try {
+    if (fs.lstatSync(dest).isSymbolicLink()) fs.unlinkSync(dest);
+  } catch {
+    // dest does not exist yet
+  }
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const s = path.join(src, entry.name);
@@ -88,14 +93,61 @@ function copyDirRecursive(src, dest) {
   }
 }
 
+const IDE_SKILL_DIRS = {
+  "claude-code": { project: ".claude", global: () => path.join(os.homedir(), ".claude") },
+  codex: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  "gemini-cli": { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  cursor: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  windsurf: { project: ".windsurf", global: () => path.join(os.homedir(), ".codeium", "windsurf") },
+  "github-copilot": { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  cline: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  roo: { project: ".roo", global: () => path.join(os.homedir(), ".roo") },
+  opencode: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  goose: { project: ".goose", global: () => path.join(os.homedir(), ".config", "goose") },
+  amp: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  zed: { project: ".agents", global: () => path.join(os.homedir(), ".agents") },
+  continue: { project: ".continue", global: () => path.join(os.homedir(), ".continue") },
+  "kiro-cli": { project: ".kiro", global: () => path.join(os.homedir(), ".kiro") },
+  trae: { project: ".trae", global: () => path.join(os.homedir(), ".trae") },
+  "qwen-code": { project: ".qwen", global: () => path.join(os.homedir(), ".qwen") }
+};
+
 function runSetup(flags) {
   const projectDir = flags.dir ? path.resolve(String(flags.dir)) : process.cwd();
-  const claudeDir = flags.global
-    ? path.join(os.homedir(), ".claude")
-    : path.join(projectDir, ".claude");
+  const isGlobal = Boolean(flags.global);
+  const rawIde = flags.ide || flags.agent || "claude-code";
+  const ideList =
+    rawIde === "all" || rawIde === "*"
+      ? Object.keys(IDE_SKILL_DIRS)
+      : String(rawIde)
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
 
-  copyDirRecursive(path.join(SKILL_DIR, "assets", "commands"), path.join(claudeDir, "commands"));
-  copyDirRecursive(path.join(SKILL_DIR, "assets", "agents"), path.join(claudeDir, "agents"));
+  for (const ide of ideList) {
+    const cfg = IDE_SKILL_DIRS[ide] || IDE_SKILL_DIRS["claude-code"];
+    const baseDir = isGlobal ? cfg.global() : path.join(projectDir, cfg.project);
+    const destSkillDir = path.join(baseDir, "skills", "oar");
+
+    // Materialize real files if destSkillDir was a symlink or missing
+    if (path.resolve(SKILL_DIR) !== path.resolve(destSkillDir)) {
+      copyDirRecursive(SKILL_DIR, destSkillDir);
+    }
+
+    // Install sibling stage skills (oar-plan, oar-build, oar-review) if bundled
+    const siblingSkillsSrc = path.join(SKILL_DIR, "assets", "subskills");
+    if (fs.existsSync(siblingSkillsSrc)) {
+      for (const name of fs.readdirSync(siblingSkillsSrc)) {
+        copyDirRecursive(path.join(siblingSkillsSrc, name), path.join(baseDir, "skills", name));
+      }
+    }
+
+    if (ide === "claude-code" || ide === "claude") {
+      copyDirRecursive(path.join(SKILL_DIR, "assets", "commands"), path.join(baseDir, "commands"));
+      copyDirRecursive(path.join(SKILL_DIR, "assets", "agents"), path.join(baseDir, "agents"));
+    }
+    console.log(`  - Installed OAR into ${baseDir} (${ide})`);
+  }
 
   const oarDir = path.join(projectDir, "oar");
   fs.mkdirSync(path.join(oarDir, "baseline"), { recursive: true });
@@ -112,8 +164,8 @@ function runSetup(flags) {
   }
 
   console.log(`OAR setup complete:`);
-  console.log(`  - Claude commands & isolated subagents wired into ${claudeDir}`);
   console.log(`  - Project workspace ready at ${oarDir}`);
+  console.log(`  - Note: Restart or open a new Claude Code / IDE chat session if slash commands were just added.`);
   return 0;
 }
 

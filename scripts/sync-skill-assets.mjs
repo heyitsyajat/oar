@@ -31,4 +31,11 @@ syncDir(
   path.join(ROOT, "skills", "oar", "assets", "templates")
 );
 
-console.log("Synced commands/, agents/, and templates/oar/ -> skills/oar/assets/");
+for (const sub of ["oar-plan", "oar-build", "oar-review"]) {
+  syncDir(
+    path.join(ROOT, "skills", sub),
+    path.join(ROOT, "skills", "oar", "assets", "subskills", sub)
+  );
+}
+
+console.log("Synced commands/, agents/, templates/, and subskills -> skills/oar/assets/");
