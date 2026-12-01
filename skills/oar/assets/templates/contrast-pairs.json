@@ -1,0 +1,32 @@
+{
+  "pairs": [
+    {
+      "name": "Body text on primary surface",
+      "mode": "light",
+      "type": "body",
+      "foreground": "#111827",
+      "background": "#FFFFFF"
+    },
+    {
+      "name": "Body text on primary surface",
+      "mode": "dark",
+      "type": "body",
+      "foreground": "#F3F4F6",
+      "background": "#0F1115"
+    },
+    {
+      "name": "Input border on card surface",
+      "mode": "light",
+      "type": "ui",
+      "foreground": "#6B7280",
+      "background": "#FFFFFF"
+    },
+    {
+      "name": "Input border on card surface",
+      "mode": "dark",
+      "type": "ui",
+      "foreground": "#8B93A1",
+      "background": "#161920"
+    }
+  ]
+}

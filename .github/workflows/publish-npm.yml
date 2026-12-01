@@ -1,0 +1,40 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "npm dist-tag (e.g., latest or next)"
+        required: false
+        default: "latest"
+
+permissions:
+  contents: read
+  id-token: write # Required for npm provenance attestation
+
+jobs:
+  publish:
+    name: Publish oar-skill to npm Registry
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js & npm Registry
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Sync skill assets & run full test suite
+        run: |
+          npm run sync:assets
+          npm test
+          npm run pack:check
+
+      - name: Publish to npm with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public --tag ${{ inputs.tag || 'latest' }}

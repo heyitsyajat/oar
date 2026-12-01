@@ -1,0 +1,19 @@
+{
+  "name": "oar",
+  "description": "OAR (Plan → Build → Review → Approve) multi-agent skill for zero-regression UI changes, strict token discipline, WCAG AA accessibility, and isolated reviewer/approver quality gates.",
+  "version": "1.0.0",
+  "author": {
+    "name": "heyitsyajat",
+    "url": "https://github.com/heyitsyajat"
+  },
+  "repository": "https://github.com/heyitsyajat/oar",
+  "license": "MIT",
+  "keywords": [
+    "oar",
+    "plan-build-review-approve",
+    "design-tokens",
+    "ui-quality",
+    "wcag-contrast",
+    "zero-regression"
+  ]
+}

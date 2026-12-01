@@ -1,0 +1,47 @@
+name: CI & Validate Skill
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Test CLI, npm Package & skills.sh Discovery
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20, 22]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify synced skill assets
+        run: |
+          npm run sync:assets
+          git diff --exit-code skills/oar/assets
+
+      - name: Run unit & CLI integration tests
+        run: npm test
+
+      - name: Validate npm tarball (dry-run)
+        run: npm run pack:check
+
+      - name: Validate skills.sh CLI discovery & clean install
+        if: matrix.node-version == 22
+        run: |
+          npx --yes skills@latest add . --list
+          TMP_DIR=$(mktemp -d)
+          cd "$TMP_DIR"
+          npx --yes skills@latest add "$GITHUB_WORKSPACE" --skill oar --agent claude-code --yes
+          test -f "$TMP_DIR/.claude/skills/oar/SKILL.md"
+          node "$TMP_DIR/.claude/skills/oar/scripts/oar-tools.mjs" setup --dir "$TMP_DIR"
+          test -f "$TMP_DIR/.claude/commands/oar.md"
+          test -f "$TMP_DIR/.claude/agents/oar-reviewer.md"
+          test -f "$TMP_DIR/oar/config.md"

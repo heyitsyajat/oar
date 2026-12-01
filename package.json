@@ -1,0 +1,67 @@
+{
+  "name": "oar-skill",
+  "version": "1.0.0",
+  "description": "OAR — Orchestrated Agentic Review (Plan → Build → Review → Approve) Claude Code skill & CLI for zero-regression UI and frontend changes.",
+  "type": "module",
+  "main": "./bin/oar.js",
+  "exports": {
+    ".": "./bin/oar.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "oar": "./bin/oar.js",
+    "oar-skill": "./bin/oar.js"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "commands/",
+    "agents/",
+    "templates/",
+    ".claude-plugin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "sync:assets": "node ./scripts/sync-skill-assets.mjs",
+    "test": "node --test test/*.test.js",
+    "prepack": "npm run sync:assets",
+    "prepublishOnly": "npm test",
+    "verify:tokens": "node ./bin/oar.js verify-tokens",
+    "verify:contrast": "node ./bin/oar.js verify-contrast",
+    "verify:skills": "npx --yes skills@latest add . --list",
+    "pack:check": "npm pack --dry-run"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "claude-skill",
+    "agent-skills",
+    "skills",
+    "skills.sh",
+    "oar",
+    "ui-review",
+    "design-tokens",
+    "wcag",
+    "code-review",
+    "multi-agent",
+    "zero-regression"
+  ],
+  "author": "heyitsyajat",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyitsyajat/oar.git"
+  },
+  "bugs": {
+    "url": "https://github.com/heyitsyajat/oar/issues"
+  },
+  "homepage": "https://github.com/heyitsyajat/oar#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
