@@ -1,0 +1,13 @@
+{
+  "name": "oar-marketplace",
+  "owner": {
+    "name": "heyitsyajat"
+  },
+  "plugins": [
+    {
+      "name": "oar",
+      "source": "./",
+      "description": "OAR — Plan, Build, Review, and Approve pipeline skill for zero-regression UI engineering."
+    }
+  ]
+}

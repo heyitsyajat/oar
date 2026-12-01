@@ -1,0 +1,24 @@
+# Node & Build
+node_modules/
+dist/
+build/
+coverage/
+*.tgz
+.npm/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+
+# Temporary test workspace
+.tmp/
+tmp/
