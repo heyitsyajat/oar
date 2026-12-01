@@ -155,3 +155,52 @@ test("skills.sh bundled oar-tools.mjs setup, verify-tokens, and verify-contrast 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("Multi-IDE install supports Claude Code, Codex, Gemini CLI, Cursor, Windsurf, Roo, Goose and replaces symlinks", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "oar-multi-ide-"));
+  try {
+    // Simulate a broken symlink at .claude/skills/oar (common skills.sh issue in Claude Code)
+    fs.mkdirSync(path.join(tmp, ".claude", "skills"), { recursive: true });
+    fs.symlinkSync(
+      path.join(tmp, ".agents", "skills", "oar"),
+      path.join(tmp, ".claude", "skills", "oar")
+    );
+
+    execFileSync(
+      process.execPath,
+      [
+        CLI_PATH,
+        "install",
+        "--dir",
+        tmp,
+        "--ide",
+        "claude-code,codex,gemini-cli,cursor,windsurf,roo,goose"
+      ],
+      { encoding: "utf8" }
+    );
+
+    // Symlink replaced with real directory + all 4 stage skills installed
+    assert.equal(fs.lstatSync(path.join(tmp, ".claude", "skills", "oar")).isSymbolicLink(), false);
+    assert.ok(fs.existsSync(path.join(tmp, ".claude", "skills", "oar", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".claude", "skills", "oar-plan", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".claude", "skills", "oar-build", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".claude", "skills", "oar-review", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".claude", "commands", "oar", "plan.md")));
+
+    // Codex / Gemini CLI / Cursor (.agents/skills/)
+    assert.ok(fs.existsSync(path.join(tmp, ".agents", "skills", "oar", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".agents", "skills", "oar-plan", "SKILL.md")));
+
+    // Windsurf, Roo, Goose
+    assert.ok(fs.existsSync(path.join(tmp, ".windsurf", "skills", "oar", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".roo", "skills", "oar", "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(tmp, ".goose", "skills", "oar", "SKILL.md")));
+
+    const idesOut = execFileSync(process.execPath, [CLI_PATH, "list-ides"], { encoding: "utf8" });
+    assert.ok(idesOut.includes("claude-code"));
+    assert.ok(idesOut.includes("gemini-cli"));
+    assert.ok(idesOut.includes("codex"));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

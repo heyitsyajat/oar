@@ -45,6 +45,123 @@ const SCANNABLE_EXTENSIONS = new Set([
 const RAW_COLOR_REGEX =
   /(#[0-9a-fA-F]{3,8}\b|\brgba?\s*\([^)]*\)|\bhsla?\s*\([^)]*\)|\boklch\s*\([^)]*\)|\boklab\s*\([^)]*\))/g;
 
+export const IDE_TARGETS = {
+  "claude-code": {
+    label: "Claude Code",
+    projectDir: ".claude",
+    globalDir: () => path.join(os.homedir(), ".claude"),
+    supportsCommandsAndAgents: true
+  },
+  codex: {
+    label: "OpenAI Codex",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  "gemini-cli": {
+    label: "Gemini CLI",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  cursor: {
+    label: "Cursor",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  windsurf: {
+    label: "Windsurf",
+    projectDir: ".windsurf",
+    globalDir: () => path.join(os.homedir(), ".codeium", "windsurf")
+  },
+  "github-copilot": {
+    label: "GitHub Copilot",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  cline: {
+    label: "Cline",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  roo: {
+    label: "Roo Code",
+    projectDir: ".roo",
+    globalDir: () => path.join(os.homedir(), ".roo")
+  },
+  opencode: {
+    label: "OpenCode",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  goose: {
+    label: "Goose",
+    projectDir: ".goose",
+    globalDir: () => path.join(os.homedir(), ".config", "goose")
+  },
+  amp: {
+    label: "Amp",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  zed: {
+    label: "Zed",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  continue: {
+    label: "Continue",
+    projectDir: ".continue",
+    globalDir: () => path.join(os.homedir(), ".continue")
+  },
+  "kiro-cli": {
+    label: "Kiro CLI",
+    projectDir: ".kiro",
+    globalDir: () => path.join(os.homedir(), ".kiro")
+  },
+  trae: {
+    label: "Trae",
+    projectDir: ".trae",
+    globalDir: () => path.join(os.homedir(), ".trae")
+  },
+  "qwen-code": {
+    label: "Qwen Code",
+    projectDir: ".qwen",
+    globalDir: () => path.join(os.homedir(), ".qwen")
+  },
+  openhands: {
+    label: "OpenHands",
+    projectDir: ".openhands",
+    globalDir: () => path.join(os.homedir(), ".openhands")
+  },
+  crush: {
+    label: "Crush",
+    projectDir: ".crush",
+    globalDir: () => path.join(os.homedir(), ".crush")
+  },
+  devin: {
+    label: "Devin",
+    projectDir: ".devin",
+    globalDir: () => path.join(os.homedir(), ".devin")
+  },
+  replit: {
+    label: "Replit",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  },
+  warp: {
+    label: "Warp",
+    projectDir: ".agents",
+    globalDir: () => path.join(os.homedir(), ".agents")
+  }
+};
+
+const IDE_ALIASES = {
+  claude: "claude-code",
+  gemini: "gemini-cli",
+  copilot: "github-copilot",
+  kiro: "kiro-cli",
+  qwen: "qwen-code"
+};
+
 function printHelp() {
   console.log(`OAR — Orchestrated Agentic Review (Plan · Build · Review · Approve)
 
@@ -52,12 +169,21 @@ Usage:
   oar <command> [options]
 
 Commands:
-  install [--global | --target <dir>]   Install OAR skill, slash commands (/oar, /oar:plan, /oar:build, /oar:review), and isolated subagents into Claude Code
-  init [--dir <project-dir>] [--force]  Scaffold oar/ workspace (config.md, brief.md, decisions.md, baseline/, runs/)
+  install [--ide <ides>] [--global]     Install OAR skills (oar, oar-plan, oar-build, oar-review) + commands & subagents into selected IDEs
+  init [--ide <ides>] [--dir <dir>]     Scaffold oar/ workspace and install OAR into your IDE(s)
   verify-tokens [options]               Gate 2 automated audit: detect hardcoded hex/rgb/hsl colors outside token files
   verify-contrast [options]             Gate 3 automated audit: calculate exact WCAG AA contrast ratios (4.5:1 body, 3.0:1 large/UI)
   doctor [--dir <project-dir>]          Validate oar/config.md, oar/brief.md, and OAR skill installation status
+  list-ides                             Show all supported IDEs / coding agents
   help                                  Show this help message
+
+Options for install / init:
+  --ide, --agent <list>   Comma-separated IDEs or "all" (default: "claude-code").
+                          Supported: claude-code, codex, gemini-cli, cursor, windsurf, github-copilot,
+                          cline, roo, opencode, goose, amp, zed, continue, kiro-cli, trae, qwen-code,
+                          openhands, crush, devin, replit, warp, all
+  --global                Install into user home directory (e.g. ~/.claude, ~/.agents) instead of project
+  --target <dir>          Install directly into a custom directory
 
 Options for verify-tokens:
   --src <paths>       Comma-separated source directories/files to scan (default: ".")
@@ -91,7 +217,18 @@ function parseFlags(args) {
   return flags;
 }
 
+const ALL_SKILL_NAMES = ["oar", "oar-plan", "oar-build", "oar-review"];
+
 function copyDirRecursive(src, dest) {
+  // Remove broken/existing symlink at destination so real files are always written cleanly
+  try {
+    const lstat = fs.lstatSync(dest);
+    if (lstat.isSymbolicLink()) {
+      fs.unlinkSync(dest);
+    }
+  } catch {
+    // dest does not exist yet
+  }
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const srcPath = path.join(src, entry.name);
@@ -104,32 +241,96 @@ function copyDirRecursive(src, dest) {
   }
 }
 
-function copySkillBundle(baseClaudeDir) {
-  const skillsDest = path.join(baseClaudeDir, "skills", "oar");
-  const commandsDest = path.join(baseClaudeDir, "commands");
-  const agentsDest = path.join(baseClaudeDir, "agents");
+function resolveIdeKeys(rawIde) {
+  if (!rawIde || rawIde === true) return ["claude-code"];
+  const requested = String(rawIde)
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  if (requested.includes("all") || requested.includes("*")) {
+    return Object.keys(IDE_TARGETS);
+  }
+  const resolved = [];
+  for (const item of requested) {
+    const key = IDE_ALIASES[item] || item;
+    if (!IDE_TARGETS[key]) {
+      throw new Error(
+        `Unknown IDE/agent "${item}". Run "oar list-ides" to see all ${Object.keys(IDE_TARGETS).length} supported IDEs.`
+      );
+    }
+    if (!resolved.includes(key)) resolved.push(key);
+  }
+  return resolved;
+}
 
-  copyDirRecursive(path.join(PACKAGE_ROOT, "skills", "oar"), skillsDest);
-  copyDirRecursive(path.join(PACKAGE_ROOT, "commands"), commandsDest);
-  copyDirRecursive(path.join(PACKAGE_ROOT, "agents"), agentsDest);
+function copySkillBundle(baseIdeDir, { includeCommandsAndAgents = true } = {}) {
+  const skillsRoot = path.join(baseIdeDir, "skills");
+  for (const skillName of ALL_SKILL_NAMES) {
+    const srcSkill = path.join(PACKAGE_ROOT, "skills", skillName);
+    if (fs.existsSync(srcSkill)) {
+      copyDirRecursive(srcSkill, path.join(skillsRoot, skillName));
+    }
+  }
 
-  return { skillsDest, commandsDest, agentsDest };
+  let commandsDest = null;
+  let agentsDest = null;
+  if (includeCommandsAndAgents) {
+    commandsDest = path.join(baseIdeDir, "commands");
+    agentsDest = path.join(baseIdeDir, "agents");
+    copyDirRecursive(path.join(PACKAGE_ROOT, "commands"), commandsDest);
+    copyDirRecursive(path.join(PACKAGE_ROOT, "agents"), agentsDest);
+  }
+
+  return { skillsRoot, commandsDest, agentsDest };
+}
+
+function runListIdes() {
+  console.log("Supported IDEs & Coding Agents for OAR:\n");
+  for (const [slug, info] of Object.entries(IDE_TARGETS)) {
+    console.log(`  - ${slug.padEnd(18)} ${info.label.padEnd(18)} (project: ${info.projectDir}/skills/)`);
+  }
+  console.log(`\nTip: pass --ide claude-code,codex,gemini-cli,cursor or --ide all`);
+  return 0;
 }
 
 function runInstall(flags) {
   const isGlobal = Boolean(flags.global);
-  const baseClaudeDir = flags.target
-    ? path.resolve(String(flags.target))
-    : isGlobal
-      ? path.join(os.homedir(), ".claude")
-      : path.resolve(process.cwd(), ".claude");
+  const projectRoot = flags.dir ? path.resolve(String(flags.dir)) : process.cwd();
 
-  const { skillsDest } = copySkillBundle(baseClaudeDir);
+  if (flags.target) {
+    const targetDir = path.resolve(String(flags.target));
+    const { skillsRoot } = copySkillBundle(targetDir, { includeCommandsAndAgents: true });
+    console.log(`OAR installed successfully into ${targetDir}`);
+    console.log(`  - Skills:    ${skillsRoot}/{oar,oar-plan,oar-build,oar-review}/SKILL.md`);
+    console.log(`  - Commands:  /oar, /oar:plan, /oar:build, /oar:review`);
+    console.log(`  - Subagents: oar-builder, oar-reviewer, oar-approver`);
+    return 0;
+  }
 
-  console.log(`OAR installed successfully into ${baseClaudeDir}`);
-  console.log(`  - Skill:     ${skillsDest}/SKILL.md`);
-  console.log(`  - Commands:  /oar, /oar:plan, /oar:build, /oar:review`);
-  console.log(`  - Subagents: oar-builder, oar-reviewer, oar-approver`);
+  const ideKeys = resolveIdeKeys(flags.ide || flags.agent);
+  const installedPaths = new Map();
+
+  for (const key of ideKeys) {
+    const ide = IDE_TARGETS[key];
+    const baseDir = isGlobal ? ide.globalDir() : path.join(projectRoot, ide.projectDir);
+    const prev = installedPaths.get(baseDir);
+    const needCommands = Boolean(ide.supportsCommandsAndAgents) || Boolean(prev?.needCommands);
+    installedPaths.set(baseDir, {
+      labels: [...(prev?.labels || []), ide.label],
+      needCommands
+    });
+  }
+
+  for (const [baseDir, meta] of installedPaths.entries()) {
+    copySkillBundle(baseDir, { includeCommandsAndAgents: meta.needCommands });
+    console.log(`OAR installed for ${meta.labels.join(", ")} -> ${baseDir}`);
+    console.log(`  - Skills:    oar, oar-plan, oar-build, oar-review`);
+    if (meta.needCommands) {
+      console.log(`  - Commands:  /oar, /oar:plan, /oar:build, /oar:review`);
+      console.log(`  - Subagents: oar-builder, oar-reviewer, oar-approver`);
+    }
+  }
+
   return 0;
 }
 
@@ -172,10 +373,12 @@ function runInit(flags) {
   console.log(`  - oar/baseline/: ready`);
   console.log(`  - oar/runs/: ready`);
 
-  if (!flags["no-claude"]) {
-    const projectClaudeDir = path.join(rootDir, ".claude");
-    copySkillBundle(projectClaudeDir);
-    console.log(`  - .claude/: installed skill, /oar* commands, and isolated subagents`);
+  if (!flags["no-claude"] && !flags["no-ide"]) {
+    runInstall({
+      ...flags,
+      dir: rootDir,
+      ide: flags.ide || flags.agent || "claude-code"
+    });
   }
   return 0;
 }
@@ -459,6 +662,34 @@ function runDoctor(flags) {
     }
   }
 
+  const claudeSkillPath = path.join(rootDir, ".claude", "skills", "oar", "SKILL.md");
+  const claudeCmdPath = path.join(rootDir, ".claude", "commands", "oar.md");
+  const universalSkillPath = path.join(rootDir, ".agents", "skills", "oar", "SKILL.md");
+
+  try {
+    const stat = fs.lstatSync(path.join(rootDir, ".claude", "skills", "oar"));
+    if (stat.isSymbolicLink() && !fs.existsSync(claudeSkillPath)) {
+      console.log(`  [BROKEN]  .claude/skills/oar is a broken symlink — re-run 'npx skills add heyitsyajat/oar --copy' or 'npx oar install'`);
+      issues++;
+    } else if (stat.isSymbolicLink()) {
+      console.log(`  [WARN]    .claude/skills/oar is a symlink (some IDEs ignore symlinked skills; prefer --copy or 'npx oar install')`);
+    }
+  } catch {
+    // ignore if .claude/skills/oar is not present locally
+  }
+
+  if (fs.existsSync(claudeSkillPath)) {
+    console.log(`  [OK]      .claude/skills/oar/SKILL.md (Claude Code skill ready)`);
+  } else if (fs.existsSync(universalSkillPath)) {
+    console.log(`  [OK]      .agents/skills/oar/SKILL.md (Universal IDE skill ready)`);
+  } else {
+    console.log(`  [INFO]    No project-local skill detected in .claude/ or .agents/ (may be installed globally with -g)`);
+  }
+
+  if (fs.existsSync(claudeCmdPath)) {
+    console.log(`  [OK]      .claude/commands/oar.md (/oar, /oar:plan, /oar:build, /oar:review slash commands wired)`);
+  }
+
   return issues === 0 ? 0 : 1;
 }
 
@@ -473,6 +704,10 @@ async function main() {
         break;
       case "init":
         process.exitCode = runInit(flags);
+        break;
+      case "list-ides":
+      case "ides":
+        process.exitCode = runListIdes();
         break;
       case "verify-tokens":
         process.exitCode = runVerifyTokens(flags);
